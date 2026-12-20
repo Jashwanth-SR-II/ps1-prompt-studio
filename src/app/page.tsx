@@ -1,69 +1,170 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { useCallback, useState } from "react";
+import { TopBar } from "@/components/TopBar";
+import { ElementPalette } from "@/components/ElementPalette";
+import { PromptBuilder } from "@/components/PromptBuilder";
+import { TerminalSandbox } from "@/components/TerminalSandbox";
+import { GeneratedConfig } from "@/components/GeneratedConfig";
+import { ImportPromptModal } from "@/components/modals/ImportPromptModal";
+import { ElementPickerModal } from "@/components/modals/ElementPickerModal";
+import { usePromptState } from "@/hooks/usePromptState";
+import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
+import { buildShareUrl, copyToClipboard } from "@/lib/share";
+import type { TokenKind } from "@/types/prompt";
+
+export default function HomePage() {
+  const state = usePromptState();
+  const [importOpen, setImportOpen] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [featuresRequestTick, setFeaturesRequestTick] = useState(0);
+  const [colorRequestTick, setColorRequestTick] = useState(0);
+  const [toast, setToast] = useState<string | null>(null);
+
+  const showToast = useCallback((message: string) => {
+    setToast(message);
+    window.setTimeout(() => setToast(null), 2200);
+  }, []);
+
+  useKeyboardShortcuts({
+    enabled: !importOpen && !pickerOpen,
+    onAdd: () => setPickerOpen(true),
+    onDelete: () => {
+      if (state.selectedId) state.removeToken(state.selectedId);
+    },
+    onSelectNext: () => {
+      if (state.tokens.length === 0) return;
+      if (!state.selectedId) {
+        state.selectToken(state.tokens[0].id);
+        return;
+      }
+      const idx = state.tokens.findIndex((t) => t.id === state.selectedId);
+      const next = state.tokens[(idx + 1) % state.tokens.length];
+      if (next) state.selectToken(next.id);
+    },
+    onOpenColor: () => {
+      if (!state.selectedId) {
+        if (state.tokens.length === 0) return;
+        state.selectToken(state.tokens[0].id);
+      }
+      setColorRequestTick((t) => t + 1);
+    },
+    onOpenFeatures: () => {
+      if (!state.selectedId) {
+        if (state.tokens.length === 0) return;
+        state.selectToken(state.tokens[0].id);
+      }
+      setFeaturesRequestTick((t) => t + 1);
+    },
+    onMoveLeft: () => {
+      if (!state.selectedId) {
+        const last = state.tokens[state.tokens.length - 1];
+        if (last) state.selectToken(last.id);
+        return;
+      }
+      state.moveToken(state.selectedId, "left");
+    },
+    onMoveRight: () => {
+      if (!state.selectedId) {
+        const first = state.tokens[0];
+        if (first) state.selectToken(first.id);
+        return;
+      }
+      state.moveToken(state.selectedId, "right");
+    },
+    onEscape: () => state.selectToken(null),
+  });
+
+  const handleShare = useCallback(async () => {
+    const url = buildShareUrl({ shell: state.shell, tokens: state.tokens });
+    const ok = await copyToClipboard(url);
+    showToast(ok ? "Share link copied to clipboard" : "Could not copy link");
+  }, [state.shell, state.tokens, showToast]);
+
+  const handleAddElement = useCallback(
+    (kind: TokenKind, text?: string) => {
+      state.addToken(kind, text);
+    },
+    [state]
+  );
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
+    <div className="flex min-h-screen flex-col bg-canvas">
+      <TopBar
+        shell={state.shell}
+        onShellChange={state.setShell}
+        onLoadPreset={state.loadPreset}
+        onImportClick={() => setImportOpen(true)}
+        onShareClick={handleShare}
+      />
+
+      <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-5 sm:px-6">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <div className="lg:col-span-3 xl:col-span-3">
+            <ElementPalette onAddElement={handleAddElement} />
+          </div>
+
+          <div className="lg:col-span-5 xl:col-span-5">
+            <PromptBuilder
+              tokens={state.tokens}
+              selectedId={state.selectedId}
+              featuresRequestTick={featuresRequestTick}
+              colorRequestTick={colorRequestTick}
+              onSelect={state.selectToken}
+              onRemove={state.removeToken}
+              onMove={state.moveToken}
+              onReorder={state.reorderTokens}
+              onUpdateStyle={state.updateTokenStyle}
+              onUpdateText={state.updateTokenText}
+              onAddElement={handleAddElement}
+              onClear={state.clear}
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+          </div>
+
+          <div className="flex flex-col gap-4 lg:col-span-4 xl:col-span-4">
+            <div className="min-h-[300px] flex-1">
+              <TerminalSandbox tokens={state.tokens} />
+            </div>
+            <div className="min-h-[300px] flex-1">
+              <GeneratedConfig
+                tokens={state.tokens}
+                shell={state.shell}
+                onShellChange={state.setShell}
+              />
+            </div>
+          </div>
         </div>
       </main>
+
+      <ImportPromptModal
+        open={importOpen}
+        shell={state.shell}
+        onClose={() => setImportOpen(false)}
+        onImport={(tokens) => {
+          state.setTokensFromImport(tokens);
+          setImportOpen(false);
+          showToast("Prompt imported");
+        }}
+      />
+
+      <ElementPickerModal
+        open={pickerOpen}
+        onClose={() => setPickerOpen(false)}
+        onPick={(kind, text) => {
+          handleAddElement(kind, text);
+          showToast("Element added");
+        }}
+      />
+
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-lg bg-ink px-4 py-2 text-sm font-medium text-ink-inverse shadow-lg"
+        >
+          {toast}
+        </div>
+      )}
     </div>
   );
 }

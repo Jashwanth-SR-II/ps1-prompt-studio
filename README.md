@@ -64,7 +64,7 @@ The **Element Palette** on the left lists every available token, grouped by cate
 
 You can add elements by **clicking** them, **dragging** them onto the builder, or pressing **`a`** to open a quick searchable picker.
 
-`[!alt](docs/Element_palette.png)`
+![Element Palette](docs/Element_palette.png "Element Palette")
 
 ---
 
@@ -78,7 +78,7 @@ The **Prompt Builder** in the center shows your active tokens in order. Each tok
 - **`d`** or the `×` button to remove
 - **`Esc`** to deselect
 
-`[!alt](docs/Prompt_builder.png)`
+![Prompt Builder](docs/Prompt_builder.png "Prompt Builder")
 
 ---
 
@@ -92,7 +92,7 @@ Press **`f`** (or **`c`** for color) to open the **Features popover** anchored n
 
 Colors are the *only* place the UI uses color — the rest of the interface stays in strict monochrome so the prompt preview is always the focus.
 
-`[!alt](docs/Features_popover.png)`
+![Features Popover](docs/Features_popover.png "Features Popover")
 
 ---
 
@@ -115,7 +115,7 @@ clear                    # clear the transcript
 
 The prompt updates live on every state change: change directory, switch git branch, toggle exit code — and watch the token rendering follow.
 
-`[!alt](docs/Live_Terminal_Sandbox.png)`
+![Live Terminal Sandbox](docs/Live_Terminal_Sandbox.png "Live Terminal Sandbox")
 
 ---
 
@@ -136,7 +136,7 @@ Each shell compiles differently:
 - **PowerShell** → `function prompt { ... }` using `Write-Host`
 - **Nushell** → `$env.PROMPT_COMMAND = { ... }`
 
-`[!alt](docs/Generated_config.png)`
+![Generated Config](docs/Generated_config.png "Generated Config")
 
 ---
 
@@ -147,7 +147,7 @@ Each shell compiles differently:
 - **Share** — encode the current prompt and shell into the URL hash so you can bookmark or send the exact design to someone else
 - **Star on GitHub** — links to the project repository
 
-`[!alt](docs/Topbar.png)`
+![Topbar](docs/Topbar.png "Topbar")
 
 ---
 

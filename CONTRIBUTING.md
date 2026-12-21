@@ -1,4 +1,3 @@
-```markdown
 # Contributing to PS1 Prompt Studio
 
 Thanks for your interest in contributing! PS1 Prompt Studio is an open-source, **client-side-only** tool for designing and compiling shell prompts across Bash, Zsh, Fish, POSIX sh, Ksh, PowerShell, and Nushell.
